@@ -69,7 +69,12 @@ app.use(morgan('combined', {
 }))
 
 // socket io
-var io = require('socket.io')(server)
+var io = require('socket.io')(server, {
+  // socket.io-client 2.x is still used by the frontend
+  allowEIO3: true,
+  pingInterval: config.heartbeatInterval,
+  pingTimeout: config.heartbeatTimeout
+})
 io.engine.ws = new (require('ws').Server)({
   noServer: true,
   perMessageDeflate: false
@@ -230,7 +235,7 @@ app.locals.enableGitlabSnippets = config.isGitlabSnippetsEnable
 app.use(require('./lib/routes').router)
 
 // response not found if no any route matxches
-app.get('*', function (req, res) {
+app.get('/{*splat}', function (req, res) {
   response.errorNotFound(req, res)
 })
 
@@ -245,9 +250,6 @@ io.use(passportSocketIo.authorize({
   success: realtime.onAuthorizeSuccess,
   fail: realtime.onAuthorizeFail
 }))
-// socket.io heartbeat
-io.set('heartbeat interval', config.heartbeatInterval)
-io.set('heartbeat timeout', config.heartbeatTimeout)
 // socket.io connection
 io.sockets.on('connection', realtime.connection)
 
@@ -303,8 +305,7 @@ function handleTermSignals () {
   realtime.maintenance = true
   realtime.terminate()
   // disconnect all socket.io clients
-  Object.keys(io.sockets.sockets).forEach(function (key) {
-    var socket = io.sockets.sockets[key]
+  io.sockets.sockets.forEach(function (socket) {
     // notify client server going into maintenance status
     socket.emit('maintenance')
     setTimeout(function () {

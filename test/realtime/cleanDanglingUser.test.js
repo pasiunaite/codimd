@@ -46,7 +46,7 @@ describe('cleanDanglingUser', function () {
         }
       }),
       sockets: {
-        connected: {}
+        sockets: new Map()
       }
     }
     const user1Socket = makeMockSocket()
@@ -54,8 +54,9 @@ describe('cleanDanglingUser', function () {
 
     user1Socket.rooms.push('room1')
 
-    realtime.io.sockets.connected[user1Socket.id] = user1Socket
-    realtime.io.sockets.connected[user2Socket.id] = user2Socket
+    // socket ids are strings in socket.io, and users are keyed by string
+    realtime.io.sockets.sockets.set(String(user1Socket.id), user1Socket)
+    realtime.io.sockets.sockets.set(String(user2Socket.id), user2Socket)
 
     realtime.users[user1Socket.id] = user1Socket
     realtime.users[user2Socket.id] = user2Socket
