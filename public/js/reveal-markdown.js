@@ -25,6 +25,20 @@ import { md } from './extra'
 
   var SCRIPT_END_PLACEHOLDER = '__SCRIPT_END__'
 
+  var TRUSTED_SEPARATORS = [
+    DEFAULT_SLIDE_SEPARATOR,
+    '^(\r\n?|\n)---(\r\n?|\n)$',
+    '^(\r\n?|\n)----(\r\n?|\n)$'
+  ]
+
+  function toSeparatorSource (value) {
+    var trustedIndex = TRUSTED_SEPARATORS.indexOf(value)
+    if (trustedIndex !== -1) {
+      return TRUSTED_SEPARATORS[trustedIndex]
+    }
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  }
+
   /**
    * Retrieves the markdown contents of a slide section
    * element. Normalizes leading tabs/whitespace.
@@ -96,7 +110,10 @@ import { md } from './extra'
   function createMarkdownSlide (content, options) {
     options = getSlidifyOptions(options)
 
-    var notesMatch = content.split(new RegExp(options.notesSeparator, 'mgi'))
+    var notesSeparatorSource = options.notesSeparator === DEFAULT_NOTES_SEPARATOR
+      ? DEFAULT_NOTES_SEPARATOR
+      : String(options.notesSeparator).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    var notesMatch = content.split(new RegExp(notesSeparatorSource, 'mgi'))
 
     if (notesMatch.length === 2) {
       content = notesMatch[0] + '<aside class="notes" data-markdown>' + notesMatch[1].trim() + '</aside>'
@@ -116,8 +133,10 @@ import { md } from './extra'
   function slidify (markdown, options) {
     options = getSlidifyOptions(options)
 
-    var separatorRegex = new RegExp(options.separator + (options.verticalSeparator ? '|' + options.verticalSeparator : ''), 'mg')
-    var horizontalSeparatorRegex = new RegExp(options.separator)
+    var separatorSource = toSeparatorSource(options.separator)
+    var verticalSeparatorSource = options.verticalSeparator ? '|' + toSeparatorSource(options.verticalSeparator) : ''
+    var separatorRegex = new RegExp(separatorSource + verticalSeparatorSource, 'mg')
+    var horizontalSeparatorRegex = new RegExp(separatorSource)
 
     var matches
     var lastIndex = 0
