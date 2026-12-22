@@ -96,7 +96,11 @@ import { md } from './extra'
   function createMarkdownSlide (content, options) {
     options = getSlidifyOptions(options)
 
-    var notesMatch = content.split(new RegExp(options.notesSeparator, 'mgi'))
+    var safeNotesSeparator = options.notesSeparator === DEFAULT_NOTES_SEPARATOR
+      ? DEFAULT_NOTES_SEPARATOR
+      : String(options.notesSeparator).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+    var notesMatch = content.split(new RegExp(safeNotesSeparator, 'mgi'))
 
     if (notesMatch.length === 2) {
       content = notesMatch[0] + '<aside class="notes" data-markdown>' + notesMatch[1].trim() + '</aside>'
@@ -116,8 +120,15 @@ import { md } from './extra'
   function slidify (markdown, options) {
     options = getSlidifyOptions(options)
 
-    var separatorRegex = new RegExp(options.separator + (options.verticalSeparator ? '|' + options.verticalSeparator : ''), 'mg')
-    var horizontalSeparatorRegex = new RegExp(options.separator)
+    var safeSeparator = options.separator === DEFAULT_SLIDE_SEPARATOR
+      ? DEFAULT_SLIDE_SEPARATOR
+      : String(options.separator).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    var safeVerticalSeparator = options.verticalSeparator
+      ? String(options.verticalSeparator).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      : ''
+
+    var separatorRegex = new RegExp(safeSeparator + (safeVerticalSeparator ? '|' + safeVerticalSeparator : ''), 'mg')
+    var horizontalSeparatorRegex = new RegExp(safeSeparator)
 
     var matches
     var lastIndex = 0
