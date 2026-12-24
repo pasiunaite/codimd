@@ -23,6 +23,12 @@ import { md } from './extra'
   var DEFAULT_ELEMENT_ATTRIBUTES_SEPARATOR = '\\.element\\s*?(.+?)$'
   var DEFAULT_SLIDE_ATTRIBUTES_SEPARATOR = '\\.slide:\\s*?(\\S.+?)$'
 
+  var BUILTIN_SEPARATORS = [
+    DEFAULT_SLIDE_SEPARATOR,
+    '^(\r\n?|\n)---(\r\n?|\n)$',
+    '^(\r\n?|\n)----(\r\n?|\n)$'
+  ]
+
   var SCRIPT_END_PLACEHOLDER = '__SCRIPT_END__'
 
   /**
@@ -96,7 +102,10 @@ import { md } from './extra'
   function createMarkdownSlide (content, options) {
     options = getSlidifyOptions(options)
 
-    var notesMatch = content.split(new RegExp(options.notesSeparator, 'mgi'))
+    var notesSeparatorPattern = options.notesSeparator === DEFAULT_NOTES_SEPARATOR
+      ? DEFAULT_NOTES_SEPARATOR
+      : String(options.notesSeparator).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    var notesMatch = content.split(new RegExp(notesSeparatorPattern, 'mgi'))
 
     if (notesMatch.length === 2) {
       content = notesMatch[0] + '<aside class="notes" data-markdown>' + notesMatch[1].trim() + '</aside>'
@@ -109,6 +118,14 @@ import { md } from './extra'
     return '<script type="text/template">' + content + '</script>'
   }
 
+  function toSeparatorPattern (separator) {
+    var builtinIndex = BUILTIN_SEPARATORS.indexOf(separator)
+    if (builtinIndex !== -1) {
+      return BUILTIN_SEPARATORS[builtinIndex]
+    }
+    return String(separator).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  }
+
   /**
    * Parses a data string into multiple slides based
    * on the passed in separator arguments.
@@ -116,8 +133,14 @@ import { md } from './extra'
   function slidify (markdown, options) {
     options = getSlidifyOptions(options)
 
-    var separatorRegex = new RegExp(options.separator + (options.verticalSeparator ? '|' + options.verticalSeparator : ''), 'mg')
-    var horizontalSeparatorRegex = new RegExp(options.separator)
+    var separatorPattern = toSeparatorPattern(options.separator)
+    var verticalSeparatorPattern = ''
+    if (options.verticalSeparator) {
+      verticalSeparatorPattern = '|' + toSeparatorPattern(options.verticalSeparator)
+    }
+
+    var separatorRegex = new RegExp(separatorPattern + verticalSeparatorPattern, 'mg')
+    var horizontalSeparatorRegex = new RegExp(separatorPattern)
 
     var matches
     var lastIndex = 0
